@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="KilatNote - Aplikasi catatan cepat offline dengan template dan kunci PIN per catatan" />
+  <title>KilatNote - Catatan Cepat & Aman</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="loadingOverlay" class="loading-overlay hidden" aria-hidden="true">
+    <div class="glass-card loading-box">
+      <div class="spinner"></div>
+      <p id="loadingText">Memproses dengan aman...</p>
+    </div>
+  </div>
+
+  <!-- Layar Kunci Aplikasi -->
+  <section id="appLockScreen" class="lock-screen hidden" aria-label="Kunci Aplikasi">
+    <div class="lock-card glass-card">
+      <div class="lock-badge"><span>🔒</span></div>
+      <h1>KilatNote Terkunci</h1>
+      <p class="subtitle">Masukkan PIN angka untuk membuka catatanmu</p>
+      <div id="appLockDots" class="pin-dots"></div>
+      <p id="appLockError" class="pin-error"></p>
+      <div class="numpad" data-target="appLock">
+        <button type="button" class="num-btn" data-key="1">1</button>
+        <button type="button" class="num-btn" data-key="2">2</button>
+        <button type="button" class="num-btn" data-key="3">3</button>
+        <button type="button" class="num-btn" data-key="4">4</button>
+        <button type="button" class="num-btn" data-key="5">5</button>
+        <button type="button" class="num-btn" data-key="6">6</button>
+        <button type="button" class="num-btn" data-key="7">7</button>
+        <button type="button" class="num-btn" data-key="8">8</button>
+        <button type="button" class="num-btn" data-key="9">9</button>
+        <button type="button" class="num-btn num-fn" data-key="back">⌫</button>
+        <button type="button" class="num-btn" data-key="0">0</button>
+        <button type="button" class="num-btn num-ok" data-key="ok">✓</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Halaman Utama -->
+  <div id="appContainer" class="app-shell">
+    <header class="topbar glass-card">
+      <div class="brand">
+        <img src="./icon.svg" alt="KilatNote" class="brand-logo" />
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-name">KilatNote</span>
+            <span id="statusBadge" class="status-pill">Siap Offline</span>
+          </div>
+          <p class="brand-sub">Catat secepat kilat, aman dengan PIN</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btnQuickLockApp" type="button" class="icon-btn hidden" title="Kunci Aplikasi Sekarang" aria-label="Kunci Aplikasi">🔒</button>
+        <button id="btnBackupMenu" type="button" class="icon-btn" title="Backup & Cloud" aria-label="Backup dan Cloud">☁️</button>
+        <button id="btnSettings" type="button" class="icon-btn" title="Pengaturan PIN" aria-label="Pengaturan">⚙️</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Kotak Catat Kilat (Siap Ketik Langsung) -->
+      <section class="quick-capture glass-card" aria-label="Catat Kilat">
+        <div class="quick-header">
+          <span class="section-badge">⚡ Catat Kilat</span>
+          <button id="btnQuickLockToggle" type="button" class="chip-toggle" aria-pressed="false">
+            <span id="quickLockIcon">🔓</span> <span id="quickLockLabel">Tanpa Sandi</span>
+          </button>
+        </div>
+        <input id="quickTitle" type="text" class="input-title" placeholder="Judul singkat (opsional)..." maxlength="80" />
+        <textarea id="quickBody" class="input-body" rows="3" placeholder="Langsung ketik catatanmu di sini..."></textarea>
+        <div class="quick-footer">
+          <span class="hint-text">Tersimpan langsung di HP</span>
+          <button id="btnSaveQuick" type="button" class="btn-primary">Simpan Kilat ✓</button>
+        </div>
+      </section>
+
+      <!-- Pilihan Template -->
+      <section class="template-section" aria-label="Pilih Template">
+        <div class="section-head">
+          <h2>Buat Pakai Template</h2>
+        </div>
+        <div class="template-scroll">
+          <button type="button" class="template-pill" data-template="plain"><span class="tpl-icon">📝</span><span>Polos</span></button>
+          <button type="button" class="template-pill" data-template="checklist"><span class="tpl-icon">☑️</span><span>Checklist</span></button>
+          <button type="button" class="template-pill" data-template="expense"><span class="tpl-icon">💰</span><span>Jurnal Keuangan</span></button>
+          <button type="button" class="template-pill" data-template="journal"><span class="tpl-icon">📔</span><span>Jurnal Harian</span></button>
+          <button type="button" class="template-pill" data-template="idea"><span class="tpl-icon">💡</span><span>Ide & Kerja</span></button>
+        </div>
+      </section>
+
+      <!-- Dashboard Ringkas -->
+      <section class="dashboard-stats" aria-label="Ringkasan Catatan">
+        <div class="stat-card glass-card">
+          <span class="stat-label">Total Catatan</span>
+          <strong id="statTotal" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card glass-card">
+          <span class="stat-label">Terkunci PIN</span>
+          <strong id="statLocked" class="stat-value accent-purple">0</strong>
+        </div>
+        <div class="stat-card glass-card">
+          <span class="stat-label">Saldo Keuangan</span>
+          <strong id="statExpense" class="stat-value accent-teal">Rp 0</strong>
+        </div>
+      </section>
+
+      <!-- Pencarian & Filter -->
+      <section class="filter-section">
+        <div class="search-box glass-card">
+          <span class="search-icon">🔍</span>
+          <input id="searchInput" type="search" placeholder="Cari judul atau isi catatan..." />
+        </div>
+        <div id="filterTabs" class="filter-tabs">
+          <button type="button" class="filter-btn active" data-filter="all">Semua</button>
+          <button type="button" class="filter-btn" data-filter="pinned">⭐ Favorit</button>
+          <button type="button" class="filter-btn" data-filter="locked">🔒 Terkunci</button>
+          <button type="button" class="filter-btn" data-filter="checklist">☑️ Checklist</button>
+          <button type="button" class="filter-btn" data-filter="expense">💰 Keuangan</button>
+        </div>
+      </section>
+
+      <!-- Daftar Catatan -->
+      <section class="notes-wrapper" aria-label="Daftar Catatan">
+        <div id="notesList" class="notes-grid"></div>
+        <div id="emptyState" class="empty-state glass-card hidden">
+          <div class="empty-illustration">🗒️</div>
+          <h3>Belum ada catatan di sini</h3>
+          <p>Mulai ketik di kotak <strong>Catat Kilat</strong> di atas atau pilih salah satu template agar lebih rapi.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Editor Catatan -->
+  <div id="editorModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Editor Catatan">
+    <div class="modal-sheet">
+      <div class="editor-topbar">
+        <button id="btnCloseEditor" type="button" class="btn-ghost">← Kembali</button>
+        <span id="editorTemplateBadge" class="section-badge">📝 Polos</span>
+        <div class="editor-actions">
+          <button id="btnPinNote" type="button" class="icon-btn" title="Sematkan ke Favorit">☆</button>
+          <button id="btnLockNote" type="button" class="icon-btn" title="Kunci / Buka Kunci Catatan">🔓</button>
+          <button id="btnDeleteNote" type="button" class="icon-btn danger" title="Hapus Catatan">🗑️</button>
+        </div>
+      </div>
+
+      <div class="editor-scroll">
+        <input id="editorTitle" type="text" class="editor-title-input" placeholder="Judul catatan..." maxlength="100" />
+
+        <!-- Pilihan Mood Jurnal Harian -->
+        <div id="editorMoodSection" class="mood-bar hidden">
+          <span class="mood-label">Suasana hati:</span>
+          <div class="mood-options">
+            <button type="button" class="mood-btn" data-mood="😊">😊</button>
+            <button type="button" class="mood-btn" data-mood="😌">😌</button>
+            <button type="button" class="mood-btn" data-mood="🤩">🤩</button>
+            <button type="button" class="mood-btn" data-mood="😔">😔</button>
+            <button type="button" class="mood-btn" data-mood="😤">😤</button>
+          </div>
+        </div>
+
+        <!-- Checklist Interaktif -->
+        <div id="editorChecklistSection" class="structured-box hidden">
+          <div class="add-row">
+            <input id="newChecklistText" type="text" placeholder="Tambah daftar tugas / belanja..." />
+            <button id="btnAddChecklistItem" type="button" class="btn-secondary">+ Tambah</button>
+          </div>
+          <ul id="checklistItems" class="checklist-list"></ul>
+        </div>
+
+        <!-- Jurnal Keuangan (+/-) -->
+        <div id="editorExpenseSection" class="structured-box hidden">
+          <div class="finance-summary-grid">
+            <div class="finance-pill balance">
+              <span>Saldo Akhir</span>
+              <strong id="expenseBalanceDisplay">Rp 0</strong>
+            </div>
+            <div class="finance-pill income">
+              <span>+ Masuk</span>
+              <strong id="expenseInDisplay">Rp 0</strong>
+            </div>
+            <div class="finance-pill outcome">
+              <span>- Keluar</span>
+              <strong id="expenseOutDisplay">Rp 0</strong>
+            </div>
+          </div>
+
+          <div id="txTypeToggle" class="tx-type-toggle">
+            <button type="button" class="tx-btn in" data-tx-type="in">+ Masuk (Tambah)</button>
+            <button type="button" class="tx-btn out active" data-tx-type="out">- Keluar (Kurang)</button>
+          </div>
+
+          <div class="add-row expense-row">
+            <input id="newExpenseName" type="text" placeholder="Keterangan (misal: Gaji / Makan)" />
+            <input id="newExpenseAmount" type="number" inputmode="numeric" placeholder="Nominal (Rp)" />
+            <button id="btnAddExpenseItem" type="button" class="btn-secondary">+</button>
+          </div>
+          <ul id="expenseItems" class="expense-list"></ul>
+        </div>
+
+        <textarea id="editorBody" class="editor-body-input" rows="8" placeholder="Tulis catatanmu di sini..."></textarea>
+      </div>
+
+      <div class="editor-footer">
+        <span id="editorUpdatedAt" class="hint-text">Baru</span>
+        <button id="btnSaveNote" type="button" class="btn-primary">Simpan Catatan ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal PIN -->
+  <div id="pinModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Masukkan PIN">
+    <div class="modal-card glass-card">
+      <button id="btnClosePinModal" type="button" class="modal-close" aria-label="Tutup">✕</button>
+      <div class="lock-badge small"><span>🔐</span></div>
+      <h2 id="pinModalTitle">Masukkan PIN</h2>
+      <p id="pinModalSubtitle" class="subtitle">Gunakan 4 sampai 6 angka</p>
+      <div id="pinModalDots" class="pin-dots"></div>
+      <p id="pinModalError" class="pin-error"></p>
+      <div class="numpad" data-target="pinModal">
+        <button type="button" class="num-btn" data-key="1">1</button>
+        <button type="button" class="num-btn" data-key="2">2</button>
+        <button type="button" class="num-btn" data-key="3">3</button>
+        <button type="button" class="num-btn" data-key="4">4</button>
+        <button type="button" class="num-btn" data-key="5">5</button>
+        <button type="button" class="num-btn" data-key="6">6</button>
+        <button type="button" class="num-btn" data-key="7">7</button>
+        <button type="button" class="num-btn" data-key="8">8</button>
+        <button type="button" class="num-btn" data-key="9">9</button>
+        <button type="button" class="num-btn num-fn" data-key="back">⌫</button>
+        <button type="button" class="num-btn" data-key="0">0</button>
+        <button type="button" class="num-btn num-ok" data-key="ok">✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Pengaturan Keamanan">
+    <div class="modal-card glass-card align-left">
+      <div class="modal-header-row">
+        <h2>⚙️ Pengaturan Keamanan</h2>
+        <button id="btnCloseSettings" type="button" class="modal-close-inline">✕</button>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <strong>Kunci Aplikasi Saat Dibuka</strong>
+          <p class="hint-text">Jika nonaktif, aplikasi langsung siap ketik saat dibuka.</p>
+        </div>
+        <label class="switch">
+          <input id="toggleAppLock" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-actions">
+        <button id="btnSetupOrChangePin" type="button" class="btn-secondary full-width">🔑 Buat / Ubah PIN Keamanan</button>
+        <button id="btnRemovePin" type="button" class="btn-danger-outline full-width hidden">🔓 Hapus Semua Kunci PIN</button>
+      </div>
+
+      <div class="info-box">
+        <p><strong>Info Privasi:</strong> Semua catatan tersimpan di dalam HP-mu sendiri. Catatan yang dikunci diacak menggunakan PIN-mu.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Backup & Cloud -->
+  <div id="backupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Backup dan Cloud">
+    <div class="modal-card glass-card align-left">
+      <div class="modal-header-row">
+        <h2>☁️ Backup & Cloud</h2>
+        <button id="btnCloseBackup" type="button" class="modal-close-inline">✕</button>
+      </div>
+
+      <div class="backup-section">
+        <h3>1. Simpan (Export) ke Cloud / HP</h3>
+        <p class="hint-text">Kirim file cadangan ke Google Drive atau simpan ke memori HP agar aman saat ganti HP.</p>
+        <div class="backup-buttons">
+          <button id="btnExportShare" type="button" class="btn-primary full-width">📤 Bagikan / Simpan ke Google Drive</button>
+          <button id="btnExportDownload" type="button" class="btn-secondary full-width">💾 Unduh File Backup (.json)</button>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="backup-section">
+        <h3>2. Ambil (Import) dari Cloud / HP</h3>
+        <p class="hint-text">Pilih file backup <code>.json</code> dari Google Drive atau folder Unduhan HP-mu.</p>
+        <input id="inputImportFile" type="file" accept=".json,application/json" class="hidden" />
+        <button id="btnImportTrigger" type="button" class="btn-secondary full-width">📥 Pilih File Backup dari Drive / HP</button>
+
+        <div id="importConfirmBox" class="import-confirm hidden">
+          <p id="importSummaryText"></p>
+          <button id="btnImportMerge" type="button" class="btn-primary full-width">Gabungkan (Aman, tidak menghapus catatan lama)</button>
+          <button id="btnImportReplace" type="button" class="btn-danger-outline full-width">Timpa Semua Data dengan Backup Ini</button>
+          <button id="btnImportCancel" type="button" class="btn-ghost full-width">Batal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
