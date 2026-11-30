@@ -1,0 +1,19 @@
+{
+  "name": "KilatNote - Catatan Cepat & Aman",
+  "short_name": "KilatNote",
+  "description": "Aplikasi catatan kilat offline dengan template dan kunci PIN per catatan",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7fb",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512 any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
